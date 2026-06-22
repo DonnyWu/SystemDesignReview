@@ -1,0 +1,12 @@
+# Secrets — never commit your Groq key
+.streamlit/secrets.toml
+
+# Runtime user data
+data/progress.json
+data/user_questions.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

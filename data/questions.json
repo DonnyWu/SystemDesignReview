@@ -1,0 +1,173 @@
+[
+  {
+    "id": "vertical-vs-horizontal",
+    "phase": 1,
+    "topic": "Scalability",
+    "title": "Vertical vs Horizontal Scaling",
+    "question": "Explain the difference between vertical and horizontal scaling. When would you choose each?",
+    "hint": "One adds power to a single machine; the other adds more machines. Think about limits and failure.",
+    "answer": "Vertical scaling (scale up) = add more resources (CPU/RAM/disk) to a single server. It's simple and needs no app changes, but it has a hard ceiling, gets expensive, and leaves a single point of failure. Horizontal scaling (scale out) = add more servers and spread load across them (usually behind a load balancer). It's near-limitless and fault-tolerant, but the app must be stateless or handle distributed state, which adds complexity (data consistency, coordination). Choose vertical first for simplicity and small scale; choose horizontal when you need high availability, exceed one machine's limits, or must absorb traffic spikes. In practice large systems combine both."
+  },
+  {
+    "id": "load-balancers",
+    "phase": 1,
+    "topic": "Scalability",
+    "title": "Load Balancers",
+    "question": "What does a load balancer do, and why is it important? Mention common strategies.",
+    "hint": "How do requests get spread across many servers, and what happens when one dies?",
+    "answer": "A load balancer (LB) sits in front of multiple servers and distributes incoming requests across them. It spreads load so no single server is overwhelmed, enables horizontal scaling, and provides high availability via health checks (it routes around dead or unhealthy servers). It can also terminate TLS. Common algorithms: round-robin, least-connections, weighted, and IP/consistent hashing (for stickiness). Layer 4 (TCP) balances on connection info; Layer 7 (HTTP) can route by path or host. Mention sticky sessions for stateful apps, and that the LB itself must be redundant so it isn't a single point of failure."
+  },
+  {
+    "id": "stateless-vs-stateful",
+    "phase": 1,
+    "topic": "Scalability",
+    "title": "Stateless vs Stateful Services",
+    "question": "What's the difference between stateless and stateful services, and why does it matter for scaling?",
+    "hint": "Where is the user's session/data stored — on the server itself, or in a shared store?",
+    "answer": "A stateless service keeps no client/session data between requests — each request carries everything needed, or fetches it from a shared store (Redis, a database). A stateful service stores session data locally on the server. Stateless services scale horizontally easily: any server can handle any request, so you can add or remove instances freely and survive server failures. Stateful services tie a user to one server (sticky sessions), which complicates scaling and failover. Best practice: keep app servers stateless and push state to external stores (databases, caches, object storage). That's what makes load balancing and horizontal scaling work cleanly."
+  },
+  {
+    "id": "sql-vs-nosql",
+    "phase": 1,
+    "topic": "Storage",
+    "title": "SQL vs NoSQL",
+    "question": "When would you choose a SQL (relational) database vs a NoSQL database?",
+    "hint": "Think about structure and relationships vs flexibility and horizontal scale; and consistency needs.",
+    "answer": "SQL/relational databases (Postgres, MySQL) use a structured schema, give strong consistency via ACID transactions, and handle complex queries and relationships (joins) well. Choose them when data is structured, relationships matter, and you need transactional integrity (payments, orders). They scale vertically more easily than horizontally. NoSQL is a family: document (MongoDB), key-value (Redis, DynamoDB), wide-column (Cassandra), graph (Neo4j). Choose NoSQL for flexible or changing schemas, very high write throughput, massive horizontal scale, or simple access patterns (feeds, sessions, analytics). The tradeoff is often eventual consistency and limited joins. The real answer: pick based on your access patterns and consistency needs — many systems use both (polyglot persistence)."
+  },
+  {
+    "id": "caching",
+    "phase": 1,
+    "topic": "Storage",
+    "title": "Caching (cache-aside, write-through)",
+    "question": "Explain caching and the cache-aside and write-through patterns. What problems do caches introduce?",
+    "hint": "A cache is a fast copy of data. How do reads and writes keep it in sync with the database?",
+    "answer": "A cache (Redis, Memcached) keeps frequently accessed data in fast memory to cut latency and database load. Cache-aside (lazy loading): the app checks the cache; on a miss it reads the DB and then populates the cache. Simple and only caches what's used, but the first request is slow and data can go stale. Write-through: writes go to the cache and the DB together, keeping the cache fresh at the cost of slower writes. (Write-back/write-behind writes to cache and asynchronously to the DB — fast but risks data loss.) Problems caches introduce: cache invalidation (keeping cache and DB consistent), staleness, the thundering-herd effect when popular keys expire, and eviction (LRU/TTL). Use a TTL plus a clear invalidation strategy."
+  },
+  {
+    "id": "cdn",
+    "phase": 1,
+    "topic": "Storage",
+    "title": "CDNs for Static Assets",
+    "question": "What is a CDN and when/why would you use one?",
+    "hint": "How do you serve images, video, and JS quickly to users all over the world?",
+    "answer": "A CDN (Content Delivery Network — Cloudflare, CloudFront) is a globally distributed network of edge servers that cache static content (images, video, CSS/JS, downloads) close to users. Benefits: lower latency (served from a nearby edge), reduced load on origin servers, higher availability, and absorption of traffic/DDoS spikes. It works by caching with TTLs; cache invalidation or versioning (e.g., hashed file names like app.3f9a.js) handles updates. Use it for static, cacheable assets, and increasingly for edge compute. Mention origin servers, cache hit/miss, and that dynamic or personalized content is usually not cached, or cached carefully."
+  },
+  {
+    "id": "rest-vs-message-queues",
+    "phase": 1,
+    "topic": "Communication",
+    "title": "REST vs Message Queues",
+    "question": "Compare REST APIs and message queues (e.g., Kafka, RabbitMQ). When would you use each?",
+    "hint": "Direct request/response now, vs handing off work to be processed later.",
+    "answer": "REST (HTTP request/response) is synchronous and direct: a client calls a service and waits for the response. It's good for real-time reads/writes and simple client-server interactions. Message queues (RabbitMQ, Kafka) are asynchronous: a producer puts a message on a queue and a consumer processes it later. Benefits: decoupling (producer and consumer needn't be up at the same time), buffering load spikes, retries, and event-driven architectures. Use queues for background jobs, processing pipelines, fan-out, and smoothing bursts (emails, video encoding). Kafka is a high-throughput durable log/stream; RabbitMQ is a traditional broker with rich routing. The tradeoff is added complexity and eventual consistency. Many systems use both: REST on the request path, queues for async work."
+  },
+  {
+    "id": "sync-vs-async",
+    "phase": 1,
+    "topic": "Communication",
+    "title": "Synchronous vs Asynchronous Processing",
+    "question": "What's the difference between synchronous and asynchronous processing? Give examples.",
+    "hint": "Does the caller wait for the work to finish before moving on?",
+    "answer": "Synchronous: the caller sends a request and waits (blocks) for the result before continuing — e.g., a REST call to fetch a user profile. It's simple and immediate, but slow operations tie up resources and hurt the user experience. Asynchronous: the caller hands off the work and continues without waiting; the result arrives later via a queue, callback, webhook, or polling — e.g., video encoding, sending emails, generating reports. Benefits: responsiveness, better resource use, and resilience to spikes. Use async for slow, non-immediate, or high-volume tasks; use sync for fast operations the user is actively waiting on. The tradeoff: async adds complexity — tracking status, eventual consistency, and error handling/retries."
+  },
+  {
+    "id": "websockets",
+    "phase": 1,
+    "topic": "Communication",
+    "title": "WebSockets for Real-Time",
+    "question": "What are WebSockets and when would you use them instead of regular HTTP?",
+    "hint": "How do you push updates to a client instantly without it constantly asking?",
+    "answer": "WebSockets provide a persistent, full-duplex (two-way) connection between client and server over one TCP connection, so the server can push data to the client instantly without the client repeatedly polling. Use them for real-time features: chat, live notifications, collaborative editing, live dashboards, multiplayer games, stock tickers. Compare with alternatives: HTTP polling (client keeps asking — wasteful), long polling, and Server-Sent Events (SSE, one-way server→client). Tradeoffs: the connections are stateful, which complicates scaling and load balancing (you need sticky sessions or a pub/sub backplane like Redis to broadcast across servers), and you must handle reconnects and heartbeats. Be aware of per-server connection limits at scale."
+  },
+  {
+    "id": "replication-and-sharding",
+    "phase": 1,
+    "topic": "Reliability",
+    "title": "Replication and Sharding",
+    "question": "Explain replication and sharding. What problem does each solve?",
+    "hint": "One copies data for safety and reads; the other splits data to scale writes/storage.",
+    "answer": "Replication = keeping copies of the same data on multiple nodes. It improves availability/durability (survive a node failure) and read scaling (read from replicas). Common pattern: leader-follower (the primary takes writes, replicas serve reads, replication is sync or async); also multi-leader and leaderless. The tradeoff is replication lag — followers can serve slightly stale data (eventual consistency). Sharding (partitioning) = splitting data across multiple nodes by a shard key (e.g., hash of user_id, or a range). It solves write scaling and storage limits when data is too big for one machine. Challenges: choosing a good shard key (avoid hotspots), cross-shard queries/joins, and rebalancing (consistent hashing helps). They're often combined: each shard is also replicated. The cost is operational complexity."
+  },
+  {
+    "id": "cap-theorem",
+    "phase": 1,
+    "topic": "Reliability",
+    "title": "CAP Theorem",
+    "question": "Explain the CAP theorem and its practical implications.",
+    "hint": "During a network partition, what do you give up — consistency or availability?",
+    "answer": "CAP says a distributed system can guarantee only two of: Consistency (every read sees the latest write), Availability (every request gets a non-error response), and Partition tolerance (the system keeps working despite network failures between nodes). Because partitions are unavoidable in real distributed systems, you must tolerate P — so the real choice during a partition is C vs A. CP systems (traditional RDBMS, HBase, ZooKeeper) stay consistent but may reject requests during a partition. AP systems (Cassandra, DynamoDB) stay available but may return stale data (eventual consistency). In practice it's not all-or-nothing: modern systems tune consistency per operation (quorums), and PACELC adds that even without partitions you trade latency vs consistency. Choose based on whether your use case tolerates stale data (social feed → AP) or demands correctness (banking → CP)."
+  },
+  {
+    "id": "rate-limiting-and-circuit-breakers",
+    "phase": 1,
+    "topic": "Reliability",
+    "title": "Rate Limiting and Circuit Breakers",
+    "question": "What are rate limiting and circuit breakers, and why are they important for reliability?",
+    "hint": "One protects you from too many requests; the other stops you from hammering a failing dependency.",
+    "answer": "Rate limiting caps how many requests a client can make in a time window. It protects against abuse, DDoS, and overload, and ensures fair usage. Common algorithms: token bucket (refills at a steady rate, allows bursts — the most common), leaky bucket, fixed window, and sliding window. In a distributed system, keep the counters in a shared store like Redis; return HTTP 429 (with Retry-After) when exceeded. A circuit breaker protects a service from a failing dependency: if calls to a downstream service keep failing, the breaker 'opens' and fails fast (returns an error or fallback immediately) instead of waiting and retrying, giving the dependency time to recover; it periodically 'half-opens' to test recovery. This prevents cascading failures and resource exhaustion. Related patterns: timeouts and retries with exponential backoff plus jitter."
+  },
+  {
+    "id": "url-shortener",
+    "phase": 3,
+    "topic": "Classic Systems",
+    "title": "URL Shortener (TinyURL)",
+    "question": "Design a URL shortener like TinyURL.",
+    "hint": "How do you generate a short unique key, and what's the read:write ratio?",
+    "answer": "Requirements: shorten a long URL to a short code and redirect short→long; very read-heavy (e.g., 100:1 reads:writes); high availability and low latency. Estimate scale first (URLs/day → storage and QPS). API: POST /shorten {long_url} → short_url; GET /{key} → redirect. Key generation: (a) base62-encode a unique counter/auto-increment ID (a key-generation service or DB sequence), or (b) hash the URL (e.g., MD5) and take the first N characters, handling collisions. About 7 base62 characters gives 62^7 ≈ 3.5 trillion combinations. Storage: a key→long_url mapping; a key-value/NoSQL store (DynamoDB, Cassandra) fits the simple lookup and scale. Caching: cache hot keys in Redis since reads dominate. Redirect: 301 (permanent, cacheable) vs 302 (temporary, lets you track clicks). Extras: custom aliases, expiry/TTL, analytics, rate limiting. At 10x scale: shard the store, add more cache, serve redirects from the edge/CDN."
+  },
+  {
+    "id": "rate-limiter",
+    "phase": 3,
+    "topic": "Classic Systems",
+    "title": "Distributed Rate Limiter",
+    "question": "Design a rate limiter (e.g., limit each user to N requests per minute), including in a distributed setup.",
+    "hint": "Token bucket is the classic algorithm — but where do you store the counters across many servers?",
+    "answer": "Requirements: limit each client (by API key, user, or IP) to N requests per window, with low latency and reasonable accuracy, and it must work across many servers. Algorithms: token bucket (tokens refill at a rate, each request spends one, bursts allowed — most common), leaky bucket (smooths output), fixed window counter (simple but bursty at edges), and sliding window log/counter (more accurate, more memory). Where: at the API gateway or middleware. Distributed state is the key issue — an in-memory counter on one server doesn't work across a fleet, so store counters in a fast shared store like Redis (atomic INCR with expiry, or a Lua script for token bucket). Return HTTP 429 with Retry-After when limited. Tradeoffs: Redis becomes a dependency/bottleneck (mitigate with sharding or approximate local counters), and exactness trades off against performance. Mention per-user vs global limits and graceful degradation."
+  },
+  {
+    "id": "news-feed",
+    "phase": 3,
+    "topic": "Classic Systems",
+    "title": "Twitter / News Feed",
+    "question": "Design a Twitter-style news feed (a timeline of posts from the people you follow).",
+    "hint": "Do you build the feed when a post is written (fan-out on write) or when it's read (fan-out on read)?",
+    "answer": "Requirements: users post, follow others, and see a timeline of recent posts from those they follow; read-heavy; low-latency feed; must handle celebrities with millions of followers. The core decision is fan-out. (a) Fan-out on write (push): when a user posts, write that post's id into each follower's precomputed feed (cached in Redis). Reads are fast, but writes are expensive for users with millions of followers. (b) Fan-out on read (pull): build the feed at read time by querying recent posts from everyone the user follows. Writes are cheap, reads are expensive. (c) Hybrid: push for normal users, pull for celebrities, and merge at read time — this is the key insight. Storage: posts in a (sharded) DB, the social graph (follows), and a feed cache. Paginate with a cursor (post id/timestamp), not offset. Cache heavily; serve media via CDN. Tradeoff: freshness/consistency vs cost; the celebrity problem drives the hybrid design."
+  },
+  {
+    "id": "video-streaming",
+    "phase": 3,
+    "topic": "Classic Systems",
+    "title": "YouTube / Netflix",
+    "question": "Design a video streaming service like YouTube or Netflix.",
+    "hint": "Think about how huge video files are stored, encoded into multiple qualities, and delivered worldwide.",
+    "answer": "Requirements: upload, store, transcode, and stream video at scale, with smooth playback across devices and bandwidths; very read-heavy and global. Upload & processing: clients upload to object storage (e.g., S3); an asynchronous pipeline (queue + workers) transcodes each video into multiple resolutions/bitrates and splits it into segments for adaptive bitrate streaming (HLS/DASH), so the player switches quality based on the viewer's bandwidth. Storage: raw and transcoded files in object storage; metadata (title, owner, etc.) in a database. Delivery: a CDN is essential — cache video segments at edge locations near viewers for low latency and to offload the origin. The player fetches a manifest, then segments. Extras: thumbnails, recommendations, view counts (computed asynchronously), DRM. At scale, separate the metadata/control plane from the data plane (CDN + object storage). Key concepts: CDN, adaptive bitrate, and asynchronous encoding. Tradeoff: storage cost vs number of renditions — pre-transcode popular content."
+  },
+  {
+    "id": "chat-app",
+    "phase": 3,
+    "topic": "Classic Systems",
+    "title": "WhatsApp / Chat App",
+    "question": "Design a real-time chat app like WhatsApp.",
+    "hint": "How do you deliver messages instantly, and guarantee they aren't lost, duplicated, or out of order?",
+    "answer": "Requirements: 1:1 and group messaging, real-time delivery, presence (online/last-seen), delivery/read receipts, message persistence, and offline delivery — at huge scale. Connections: clients hold a persistent WebSocket connection to chat servers so the server can push messages instantly. A session/connection service tracks which server holds each user's connection (e.g., in Redis). Message flow: sender → chat server → look up the recipient's server → push; if the recipient is offline, store the message and deliver later (plus a push notification). Delivery guarantees: persist each message (with a unique id) before acking; use sequence numbers/idempotency to order messages and avoid duplicates; track receipts (sent/delivered/read). Storage: messages in a write-heavy store (e.g., Cassandra) sharded by conversation/user. Use a queue/pub-sub to route messages between servers and fan out to group members. Extras: end-to-end encryption, media via object storage + CDN. Key concepts: WebSockets, queues, and delivery guarantees."
+  },
+  {
+    "id": "ride-sharing",
+    "phase": 3,
+    "topic": "Classic Systems",
+    "title": "Uber / Lyft",
+    "question": "Design a ride-sharing service like Uber that matches riders with nearby drivers.",
+    "hint": "How do you efficiently find nearby drivers on a map, in real time, as everyone is moving?",
+    "answer": "Requirements: riders request rides and get matched with nearby available drivers; live location tracking; ETAs and pricing; real-time updates; high availability. The core problem is geospatial matching: drivers continually send location updates, so you index them spatially for 'find nearby drivers' queries using geohashing or a quadtree/S2 cells, or a geo-capable store (Redis GEO, PostGIS). Dividing the map into cells means you only search nearby cells. Location updates are very write-heavy (drivers ping every few seconds), so keep them in a fast in-memory/geo store. The matching service finds candidate drivers in the rider's cell(s), ranks them by ETA/distance, and dispatches the request. Use WebSockets/push for live location and trip updates. Store trips/users in a DB; locations in the geo store. Consistency matters for dispatch — a driver must not be double-booked (use locking/atomic state). Scale by sharding per city/region. Extras: surge pricing, ETA via a routing/maps service, payments. Key concepts: geo-indexing, real-time matching, consistency."
+  },
+  {
+    "id": "file-storage",
+    "phase": 3,
+    "topic": "Classic Systems",
+    "title": "Google Drive / Dropbox",
+    "question": "Design a file storage and sync service like Google Drive or Dropbox.",
+    "hint": "How do you sync large files efficiently across devices, and resolve conflicting edits?",
+    "answer": "Requirements: upload/download files, sync across devices, share, version, handle large files, and work offline then sync. Storage: file contents in object storage (e.g., S3); metadata (the file tree, names, versions, permissions, ownership) in a separate metadata database. Chunking: split files into fixed-size chunks and store/transfer only the chunks that changed (delta sync), deduplicating via content hashes — this saves bandwidth and storage. A chunk is identified by its hash; a file is an ordered list of chunk hashes. Sync: clients watch for local changes and poll or subscribe (long-poll or a notification service) for remote changes, downloading only changed chunks. Conflict resolution: use versioning and detect concurrent edits (e.g., version vectors); on a conflict, keep both versions or do last-write-wins with a conflict copy. The metadata DB is the source of truth. Extras: sharing/permissions, cross-user dedup, CDN for downloads, encryption. Scale: shard the metadata DB; object storage scales naturally. Key concepts: chunking, delta sync, conflict resolution, and separating metadata from content."
+  }
+]
