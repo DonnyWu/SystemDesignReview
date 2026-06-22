@@ -27,7 +27,12 @@ Respond with ONLY a JSON object, no extra text, with exactly these keys:
 - "explanation": a clear, encouraging, plain-language explanation of WHY they got this \
 score, covering what they did well and what was missing or wrong
 - "improvements": an array of short, concrete, actionable strings describing how to \
-make the answer stronger"""
+make the answer stronger
+- "example_answer": an improved example answer that directly applies the suggestions in \
+"improvements" — show what the candidate's own answer would look like after addressing \
+that feedback. Build on what the candidate already wrote where possible, filling in what \
+they missed and fixing what was weak, so the example clearly reflects each improvement. \
+Keep it clear, plain-language, and well organized."""
 
 
 def grade_answer(question, reference_answer, user_answer, api_key, model=DEFAULT_MODEL):
@@ -54,6 +59,7 @@ def grade_answer(question, reference_answer, user_answer, api_key, model=DEFAULT
             ],
             response_format={"type": "json_object"},
             temperature=0.2,
+            max_tokens=1500,
         )
         data = json.loads(resp.choices[0].message.content)
     except Exception as e:  # network error, bad key, malformed JSON, etc.
@@ -71,4 +77,5 @@ def grade_answer(question, reference_answer, user_answer, api_key, model=DEFAULT
         "verdict": data.get("verdict", ""),
         "explanation": data.get("explanation", ""),
         "improvements": improvements,
+        "example_answer": data.get("example_answer", ""),
     }

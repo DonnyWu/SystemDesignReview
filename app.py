@@ -239,6 +239,9 @@ else:
                     st.markdown("**How to improve:**")
                     for item in g["improvements"]:
                         st.markdown(f"- {item}")
+                if g.get("example_answer"):
+                    st.markdown("**📝 Example answer (your answer, improved with the tips above):**")
+                    st.info(g["example_answer"])
 
         if st.session_state.show_answer:
             st.markdown("---")
