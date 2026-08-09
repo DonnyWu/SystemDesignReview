@@ -1,12 +1,21 @@
 name: Claude Review
 
-# Reviews a PR when it is opened (non-draft) or marked ready for review.
-# Pushing more commits does NOT re-review -- add the `claude-review` label
-# for another pass. To review on every push instead, add `synchronize` to
-# the `types` list below.
+# Reviews a PR when it opens, on every push to the PR branch, when a draft
+# is marked ready, or when the `claude-review` label is added.
+#
+# `synchronize` is what makes it fire on every push. Drop it from the list
+# to review only once when the PR is ready, and use the label for re-runs.
+#
+# Note: this needs an OPEN PR. Pushing a branch with no PR does nothing.
 on:
   pull_request:
-    types: [opened, ready_for_review, labeled]
+    types: [opened, synchronize, ready_for_review, labeled]
+
+# Push three times in a row and only the last review runs -- the earlier
+# ones are cancelled instead of each burning a full review's usage.
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   review:
