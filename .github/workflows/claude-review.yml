@@ -1,0 +1,44 @@
+name: Claude Review
+
+# Reviews a PR when it is opened (non-draft) or marked ready for review.
+# Pushing more commits does NOT re-review -- add the `claude-review` label
+# for another pass. To review on every push instead, add `synchronize` to
+# the `types` list below.
+on:
+  pull_request:
+    types: [opened, ready_for_review, labeled]
+
+jobs:
+  review:
+    # Skip drafts. `labeled` fires on ANY label, so let only `claude-review`
+    # through -- otherwise adding `bug` would kick off a review.
+    if: >
+      github.event.pull_request.draft == false &&
+      (github.event.action != 'labeled' || github.event.label.name == 'claude-review')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Posts findings as a PR comment instead of only the Actions log.
+          track_progress: true
+          include_fix_links: true
+          prompt: |
+            Review this pull request for correctness bugs, security issues,
+            and regressions. Focus on problems that would break production
+            rather than formatting or style preferences.
+
+            Group findings by severity, most serious first. For each finding
+            give the file and line, what goes wrong, and the concrete input
+            or state that triggers it. If you find nothing serious, say so
+            plainly rather than padding the review.
